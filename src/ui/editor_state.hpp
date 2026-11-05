@@ -2,6 +2,7 @@
 
 #include "ui/grid_selection.hpp"
 #include "store/pattern_store.hpp"
+#include "audio/sequencer.hpp"
 #include <array>
 #include <cstddef>
 #include <cstdio>
@@ -16,7 +17,7 @@ enum class input_mode { normal, copy, pattern_select, edit_select, tempo };
 class EditorState {
 public:
     static constexpr uint32_t kDefaultNoteNumber = DEFAULT_NOTE_NUMBER;
-    static constexpr size_t ROWS = 5;
+    static constexpr size_t ROWS = sequencer::kTracksToProcess;
     static constexpr size_t COLS = MAX_PATTERN_STEPS;
     enum class edit_field { note, velocity, length };
 

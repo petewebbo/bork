@@ -12,8 +12,7 @@
 #endif
 
 namespace {
-constexpr size_t TRACKS_TO_PROCESS = bork::EditorState::ROWS;
-
+constexpr size_t kTrackBufferSizeMax = 8192;
 class audio_client : public ezpz_portaudio<float> {
 public:
     audio_client(bork::sequencer& sequencer, bork::sequencer_status& status)
@@ -27,8 +26,8 @@ public:
 private:
     bork::sequencer& sequencer_;
     bork::sequencer_status& status_;
-    std::array<std::array<float, 8192>, TRACKS_TO_PROCESS> track_buffers_{};
-    std::array<float, 8192> main_buffer_{};
+    std::array<float, kTrackBufferSizeMax * bork::sequencer::kTracksToProcess> track_buffer_{};
+    std::array<float, kTrackBufferSizeMax> main_buffer_{};
 
     int process(unsigned long num_frames) override {
         const auto chunk_frames = bork::sequencer::max_chunk_frames(sample_rate(), main_buffer_.size());
@@ -36,15 +35,15 @@ private:
             sequencer_.process_commands();
             const auto count = std::min<size_t>(chunk_frames, num_frames - offset);
             std::fill_n(main_buffer_.data(), count, 0.0f);
-            for (size_t track = 0; track < TRACKS_TO_PROCESS; ++track) {
-                std::fill_n(track_buffers_[track].data(), count, 0.0f);
-                sequencer_.process_track(track, std::span(track_buffers_[track].data(), count));
-                for (size_t i = 0; i < count; ++i)
-                    main_buffer_[i] += track_buffers_[track][i];
-            }
+            // Spans must be sized to this chunk, or the transport advances by the full buffer.
+            std::array<std::span<float>, bork::sequencer::kTracksToProcess> track_buffers;
+            for (size_t i = 0; i < track_buffers.size(); ++i)
+                track_buffers[i] = std::span(track_buffer_.data() + i * kTrackBufferSizeMax, count);
+            sequencer_.process(track_buffers, std::span(main_buffer_.data(), count));
+
             for (auto* output : out_buffer_ptrs_)
                 std::copy_n(main_buffer_.data(), count, output + offset);
-            sequencer_.publish_status(status_, TRACKS_TO_PROCESS);
+            sequencer_.publish_status(status_, bork::sequencer::kTracksToProcess);
             offset += count;
         }
         return paContinue;
@@ -81,11 +80,14 @@ int main(int argc, char** argv) try {
     // Reverse destruction order stops callbacks before store-owned storage dies.
     bork::pattern_store store;
     bork::sequencer sequencer(store.exchange_, store.initial_snapshot());
-    static_cast<bork::sampler*>(sequencer.machines_[0].get())->audio_file_.load("/Users/petewebbo/code/bork/samples/tapetonic/Tonic_BD_E_C2S.wav");
-    static_cast<bork::sampler*>(sequencer.machines_[1].get())->audio_file_.load("/Users/petewebbo/code/bork/samples/tapetonic/Tonic_SD_D_C2A.wav");
-    static_cast<bork::sampler*>(sequencer.machines_[2].get())->audio_file_.load("/Users/petewebbo/code/bork/samples/tapetonic/Tonic_Clap_D_ST_T1A.wav");
-    static_cast<bork::sampler*>(sequencer.machines_[3].get())->audio_file_.load("/Users/petewebbo/code/bork/samples/tapetonic/Tonic_HH_B_T1A_V1.wav");
-    static_cast<bork::sampler*>(sequencer.machines_[4].get())->audio_file_.load("/Users/petewebbo/code/bork/samples/tapetonic/Tonic_HHo_B_T1A.wav");
+    static_cast<bork::sampler*>(sequencer.machines_[0].get())->audio_file_.load("/home/webbo/code/bork/samples/tapetonic/Tonic_BD_E_T1A.wav");
+    static_cast<bork::sampler*>(sequencer.machines_[1].get())->audio_file_.load("/home/webbo/code/bork/samples/tapetonic/Tonic_SD_A_T1A.wav");
+    static_cast<bork::sampler*>(sequencer.machines_[2].get())->audio_file_.load("/home/webbo/code/bork/samples/tapetonic/Tonic_Clap_D_ST_T1A.wav");
+    static_cast<bork::sampler*>(sequencer.machines_[3].get())->audio_file_.load("/home/webbo/code/bork/samples/tapetonic/Tonic_HH_B_T1A_V1.wav");
+    static_cast<bork::sampler*>(sequencer.machines_[4].get())->audio_file_.load("/home/webbo/code/bork/samples/tapetonic/Tonic_HHo_B_T1A.wav");
+    static_cast<bork::sampler*>(sequencer.machines_[5].get())->audio_file_.load("/home/webbo/code/bork/samples/tapetonic/Tonic_ClongaLo_T1A.wav");
+    static_cast<bork::sampler*>(sequencer.machines_[6].get())->audio_file_.load("/home/webbo/code/bork/samples/tapetonic/Tonic_ClongaHi_T1A.wav");
+    static_cast<bork::sampler*>(sequencer.machines_[7].get())->audio_file_.load("/home/webbo/code/bork/samples/tapetonic/Tonic_Rim_A_C2A.wav");
 
     bork::EditorState editor(store);
     audio_client audio(sequencer, store.audio_status_);

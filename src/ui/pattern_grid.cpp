@@ -12,9 +12,9 @@
 namespace bork {
 namespace {
 using namespace ftxui;
-constexpr std::array<const char*, EditorState::ROWS> names{"Kick", "Snare", "Clap", "HH", "Open HH"};
+constexpr std::array<const char*, EditorState::ROWS> names{"Kick", "Snare", "Clap", "HH", "Open HH", "Low Tom", "Hi Tom", "Rim"};
 constexpr std::array<Color::Palette16, EditorState::ROWS> track_colors{
-    Color::Yellow, Color::Magenta, Color::Cyan, Color::Blue, Color::Green};
+    Color::Yellow, Color::Magenta, Color::Cyan, Color::Blue, Color::Green, Color::RedLight, Color::YellowLight, Color::MagentaLight};
 
 class pattern_grid final : public ComponentBase {
 public:

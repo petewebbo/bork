@@ -74,10 +74,10 @@ if(USE_JACK)
     target_compile_definitions(bork PRIVATE BORK_USE_JACK)
 endif()
 
-add_executable(bork_preview src/app/preview.cpp ${BORK_UI_SOURCES})
-target_include_directories(bork_preview PRIVATE src)
-target_link_libraries(bork_preview PRIVATE
-    ftxui::ftxui SPSCQueue::SPSCQueue Threads::Threads)
+# add_executable(bork_preview src/app/preview.cpp ${BORK_UI_SOURCES})
+# target_include_directories(bork_preview PRIVATE src)
+# target_link_libraries(bork_preview PRIVATE
+    # ftxui::ftxui SPSCQueue::SPSCQueue Threads::Threads)
 
 include(CTest)
 if(BUILD_TESTING)
